@@ -93,7 +93,8 @@ const collapsed = ref(false)
 
 const editor = useEditor({
   extensions: [
-    StarterKit.configure({ heading: false }),
+    // link y underline se registran aparte; trailingNode añadiría un párrafo vacío al HTML exportado
+    StarterKit.configure({ heading: false, link: false, underline: false, trailingNode: false }),
     Underline,
     Link.configure({ openOnClick: false }),
     TextAlign.configure({ types: ['paragraph'] }),
@@ -112,7 +113,7 @@ watch(
   (value) => {
     if (editor.value && editor.value.getHTML() !== value) {
       const clean = sanitizeRichText(value)
-      if (editor.value.getHTML() !== clean) editor.value.commands.setContent(clean, false)
+      if (editor.value.getHTML() !== clean) editor.value.commands.setContent(clean, { emitUpdate: false })
     }
   },
 )

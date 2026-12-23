@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { renderHtml } from '../src/render/html'
+import { version } from '../package.json'
+import { defaultSocialIconUrl, renderHtml } from '../src/render/html'
 import { createBlock, createDocument, createRow } from '../src/schema'
 import type { Block, HtmlBlock, MenuBlock, SocialBlock, VideoBlock } from '../src/schema'
 
@@ -30,7 +31,7 @@ describe('renderBlock — bloques avanzados', () => {
 
     const html = render(social)
 
-    expect(html).toContain('src="https://cdn.simpleicons.org/facebook/ffffff"')
+    expect(html).toContain(`src="${defaultSocialIconUrl('facebook')}"`)
     expect(html).not.toContain('data:image/svg+xml')
   })
 
@@ -96,6 +97,6 @@ describe('renderBlock — bloques avanzados', () => {
     let n = 0
     const fix = (o: { id: string }) => { o.id = `fix_${n++}` }
     doc.rows.forEach((r) => { fix(r); r.columns.forEach((c) => { fix(c); c.blocks.forEach(fix) }) })
-    expect(renderHtml(doc)).toMatchSnapshot()
+    expect(renderHtml(doc).replaceAll(version, "VERSION")).toMatchSnapshot()
   })
 })

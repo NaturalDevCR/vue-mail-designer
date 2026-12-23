@@ -8,6 +8,7 @@ export const useUiStore = defineStore('vmd-ui', () => {
   const galleryOpen = ref(false)
   const versionsOpen = ref(false)
   const unlayerImportOpen = ref(false)
+  const htmlImportOpen = ref(false)
   const canvasDevice = ref<'desktop' | 'mobile'>('desktop')
   const sidebarTab = ref<'content' | 'blocks' | 'body' | 'images' | 'export' | 'ai-templates'>('content')
   const isDragging = ref(false)
@@ -24,6 +25,7 @@ export const useUiStore = defineStore('vmd-ui', () => {
     previewWidth,
     galleryOpen,
     unlayerImportOpen,
+    htmlImportOpen,
     canvasDevice,
     sidebarTab,
     isDragging,

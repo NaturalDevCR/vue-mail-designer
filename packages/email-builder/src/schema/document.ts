@@ -29,6 +29,18 @@ export const zBorder = z.object({
 })
 export type Border = z.infer<typeof zBorder>
 
+/** Valores que reemplazan a los de escritorio en pantallas de hasta 480px. */
+export const zMobileStyles = z.object({
+  fontSize: z.number().optional(),
+  align: zAlign.optional(),
+  padding: zPadding.optional(),
+})
+export type MobileStyles = z.infer<typeof zMobileStyles>
+
+/** Código de la plataforma de envío que rodea al contenido, p. ej. `{{#if vip}}` y `{{/if}}`. Se exporta tal cual. */
+export const zDisplayCondition = z.object({ before: z.string(), after: z.string() })
+export type DisplayCondition = z.infer<typeof zDisplayCondition>
+
 export const zHeadingBlock = z.object({
   id: z.string(),
   type: z.literal('heading'),
@@ -46,6 +58,8 @@ export const zHeadingBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zTextBlock = z.object({
@@ -66,6 +80,8 @@ export const zTextBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zImageBlock = z.object({
@@ -82,6 +98,8 @@ export const zImageBlock = z.object({
   borderRadius: z.number().min(0).optional(),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zButtonBlock = z.object({
@@ -106,6 +124,8 @@ export const zButtonBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zDividerBlock = z.object({
@@ -121,6 +141,8 @@ export const zDividerBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zSpacerBlock = z.object({
@@ -130,6 +152,8 @@ export const zSpacerBlock = z.object({
   style: z.object({ padding: zPadding }).default({ padding: { top: 0, right: 0, bottom: 0, left: 0 } }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zSocialNetworkKind = z.enum([
@@ -155,6 +179,8 @@ export const zSocialBlock = z.object({
   style: z.object({ padding: zPadding }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zMenuBlock = z.object({
@@ -176,6 +202,8 @@ export const zMenuBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zHtmlBlock = z.object({
@@ -185,6 +213,8 @@ export const zHtmlBlock = z.object({
   style: z.object({ padding: zPadding }).default({ padding: { top: 0, right: 0, bottom: 0, left: 0 } }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zVideoBlock = z.object({
@@ -197,6 +227,8 @@ export const zVideoBlock = z.object({
   style: z.object({ padding: zPadding }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zTableBlock = z.object({
@@ -217,6 +249,8 @@ export const zTableBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zGalleryBlock = z.object({
@@ -228,6 +262,8 @@ export const zGalleryBlock = z.object({
   style: z.object({ padding: zPadding }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 const zTimerLabels = z.object({
@@ -257,16 +293,20 @@ export const zTimerBlock = z.object({
   }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zCustomBlock = z.object({
   id: z.string(),
   type: z.literal('custom'),
   customType: z.string(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
   style: z.object({ padding: zPadding }).default({ padding: { top: 0, right: 0, bottom: 0, left: 0 } }),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  mobile: zMobileStyles.optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zBlock = z.discriminatedUnion('type', [
@@ -312,6 +352,7 @@ export const zRow = z.object({
   columns: z.array(zColumn),
   hideDesktop: z.boolean().optional(),
   hideMobile: z.boolean().optional(),
+  displayCondition: zDisplayCondition.optional(),
 })
 
 export const zEmailSettings = z.object({
@@ -322,6 +363,8 @@ export const zEmailSettings = z.object({
   fontWeight: z.enum(['normal', 'bold']).default('normal'),
   preheader: z.string(),
   htmlTitle: z.string().default(''),
+  // código BCP 47 (es, en, pt-BR); sin valor, el HTML no declara idioma
+  language: z.string().optional(),
   contentAlignment: z.enum(['left', 'center']).default('center'),
   linkColor: z.string().default('#3b82f6'),
   linkUnderline: z.boolean().default(true),

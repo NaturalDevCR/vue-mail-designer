@@ -13,6 +13,19 @@ function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T
 }
 
+function copyRow(row: Row): Row {
+  const copy = clone(row)
+  copy.id = createId('row')
+  for (const col of copy.columns) {
+    col.id = createId('col')
+    for (const b of col.blocks) b.id = createId('blk')
+  }
+  return copy
+}
+
+/** Fila o bloque suelto que se puede insertar (portapapeles, bloques guardados). */
+export type InsertableContent = { kind: 'row'; content: Row } | { kind: 'block'; content: Block }
+
 export const useDocumentStore = defineStore('vmd-document', () => {
   const doc = ref<EmailDocument>(createDocument())
   const selection = ref<Selection | null>(null)
@@ -86,13 +99,7 @@ export const useDocumentStore = defineStore('vmd-document', () => {
     const idx = doc.value.rows.findIndex((r) => r.id === id)
     if (idx === -1) return
     commit()
-    const copy = clone(doc.value.rows[idx])
-    copy.id = createId('row')
-    for (const col of copy.columns) {
-      col.id = createId('col')
-      for (const b of col.blocks) b.id = createId('blk')
-    }
-    doc.value.rows.splice(idx + 1, 0, copy)
+    doc.value.rows.splice(idx + 1, 0, copyRow(doc.value.rows[idx]))
   }
 
   function replaceRows(rows: Row[]) {
@@ -174,6 +181,68 @@ export const useDocumentStore = defineStore('vmd-document', () => {
     const copy = clone(found.block)
     copy.id = createId('blk')
     found.column.blocks.splice(found.index + 1, 0, copy)
+  }
+
+  /**
+   * Inserta una copia (ids nuevos) después de la selección, o al final si no hay, y la selecciona.
+   * Un solo paso de historial.
+   */
+  function insertContent(item: InsertableContent) {
+    const selectedRowId = selection.value?.kind === 'block' ? findBlock(selection.value.id)?.row.id : selection.value?.id
+    const rowIndex = doc.value.rows.findIndex((r) => r.id === selectedRowId)
+    if (item.kind === 'row') {
+      commit()
+      const copy = copyRow(item.content)
+      doc.value.rows.splice(rowIndex === -1 ? doc.value.rows.length : rowIndex + 1, 0, copy)
+      select({ kind: 'row', id: copy.id })
+      return
+    }
+    const target = selection.value?.kind === 'block' ? findBlock(selection.value.id) : undefined
+    const row = rowIndex === -1 ? doc.value.rows.at(-1) : doc.value.rows[rowIndex]
+    commit()
+    const copy = clone(item.content)
+    copy.id = createId('blk')
+    if (target) {
+      target.column.blocks.splice(target.index + 1, 0, copy)
+    } else if (row?.columns.length) {
+      row.columns[0].blocks.push(copy)
+    } else {
+      const created = createRow([100])
+      created.columns[0].blocks.push(copy)
+      doc.value.rows.push(created)
+    }
+    select({ kind: 'block', id: copy.id })
+  }
+
+  let clipboard: InsertableContent | null = null
+
+  /** Copia la selección al portapapeles interno del editor. Devuelve false si no hay nada seleccionado. */
+  function copySelection(): boolean {
+    if (selectedBlock.value) clipboard = { kind: 'block', content: clone(selectedBlock.value) }
+    else if (selectedRow.value) clipboard = { kind: 'row', content: clone(selectedRow.value) }
+    else return false
+    return true
+  }
+  function pasteClipboard(): boolean {
+    if (!clipboard) return false
+    insertContent(clipboard)
+    return true
+  }
+  function duplicateSelection() {
+    if (selection.value?.kind === 'block') duplicateBlock(selection.value.id)
+    else if (selection.value) duplicateRow(selection.value.id)
+  }
+  function removeSelection() {
+    if (selection.value?.kind === 'block') removeBlock(selection.value.id)
+    else if (selection.value) removeRow(selection.value.id)
+  }
+
+  /** Mueve una columna completa (ancho, estilo y contenido) dentro de su fila. */
+  function moveColumn(rowId: string, from: number, to: number) {
+    const row = findRow(rowId)
+    if (!row || from === to || !row.columns[from] || !row.columns[to]) return
+    commit()
+    row.columns.splice(to, 0, ...row.columns.splice(from, 1))
   }
 
   function replaceColumnBlocks(columnId: string, blocks: Block[]) {
@@ -409,6 +478,7 @@ export const useDocumentStore = defineStore('vmd-document', () => {
     commit, findRow, findColumn, findBlock,
     addRow, removeRow, duplicateRow, replaceRows, moveRow, setRowColumns,
     addBlockToColumn, insertBlockAt, removeBlock, duplicateBlock, replaceColumnBlocks, moveBlock,
+    insertContent, copySelection, pasteClipboard, duplicateSelection, removeSelection, moveColumn,
     updateBlock, updateRowStyle, updateRow, updateColumn, updateSettings,
     select, loadDesign,
     canUndo, canRedo, undo, redo, resetHistory, sealHistory, historyMark, mergeCommitsSince, exportJson, importJson,

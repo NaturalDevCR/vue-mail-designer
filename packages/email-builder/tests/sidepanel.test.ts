@@ -41,7 +41,7 @@ describe('SidePanel', () => {
     await wrapper.find('[data-tab="export"]').trigger('click')
 
     expect(wrapper.find('.vmd-export-panel').exists()).toBe(true)
-    expect(wrapper.findAll('.vmd-export-action')).toHaveLength(7)
+    expect(wrapper.findAll('.vmd-export-action')).toHaveLength(9)
     expect(wrapper.find('[data-action="email-review"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="export-html"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="export-json"]').exists()).toBe(true)

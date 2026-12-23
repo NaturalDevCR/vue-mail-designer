@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
 
 export default defineConfig({
-  plugins: [vue(), dts({ rollupTypes: true, tsconfigPath: './tsconfig.json' })],
+  plugins: [vue(), dts({ bundleTypes: true, entryRoot: 'src', include: ['src'], tsconfigPath: './tsconfig.json' })],
   build: {
     license: { fileName: 'THIRD_PARTY_NOTICES.md' },
     lib: {
@@ -15,8 +15,8 @@ export default defineConfig({
       cssFileName: 'vue-mail-designer',
     },
     commonjsOptions: { esmExternals: ['vue', 'pinia'] },
-    rollupOptions: {
-      external: ['vue', 'pinia', 'vuedraggable', 'zod', /^@tiptap\//, 'vue-advanced-cropper'],
+    rolldownOptions: {
+      external: ['vue', 'pinia', 'zod', /^@tiptap\//, 'vue-advanced-cropper'],
     },
   },
   test: {

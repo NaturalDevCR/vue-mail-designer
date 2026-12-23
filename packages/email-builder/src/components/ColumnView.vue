@@ -4,7 +4,7 @@
       v-for="block in column.blocks"
       :key="block.id"
       :class="{ 'vmd-block--hidden': isMobile ? block.hideMobile : block.hideDesktop }"
-      :block="block"
+      :block="isMobile ? withMobileStyles(block) : block"
       :column-id="column.id"
     />
     <div
@@ -25,6 +25,7 @@ import { useBuilderPinia } from '../store/keys'
 import { useUiStore } from '../store/ui'
 import { useDropTarget } from '../dnd/usePragmatic'
 import { dropBlock } from '../dnd/applyDrop'
+import { withMobileStyles } from '../mobile'
 import BlockView from './BlockView.vue'
 
 const props = defineProps<{ column: Column }>()

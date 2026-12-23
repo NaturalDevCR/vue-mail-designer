@@ -78,8 +78,8 @@ export function isolatePreviewHtml(html: string): string {
     ],
     FORBID_ATTR: ['accesskey', 'autofocus', 'contenteditable', 'download', 'ping', 'tabindex', 'xlink:href'],
   })
-  const head = clean.querySelector('head')
-  if (!head) return emptyDocument
+  const head = clean?.querySelector('head')
+  if (!clean || !head) return emptyDocument
   // The policy must precede imported document content, including styles and resource references.
   head.insertAdjacentHTML('afterbegin', PREVIEW_HEAD)
   return `<!doctype html>${clean.outerHTML}`

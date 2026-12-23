@@ -24,6 +24,7 @@ function handleExport() {
 | Method | Signature | Description |
 |---|---|---|
 | `exportHtml` | `(): string` | Full email HTML, ready for your sending provider. |
+| `exportText` | `(): string` | Plain text version of the email, for the `text/plain` part. Content hidden on desktop is left out. |
 | `exportJson` | `(): string` | The current `EmailDocument`, serialized to JSON. |
 | `getDesign` | `(): EmailDocument` | The current `EmailDocument`, unserialized. |
 | `loadDesign` | `(doc: EmailDocument): void` | Replaces the current document with `doc`. Undo restores the previous document. |
@@ -34,7 +35,28 @@ The right rail's **Export** tab exposes the same HTML, JSON, import, PNG, and ve
 
 ## Pre-send review
 
-Open **Export → Pre-send review** to check the generated email for images with missing or blank alt text and unresolved `{{variable}}` placeholders. Images explicitly marked as decorative are skipped. The review marks names recognized by the configured merge tags and special links. Check that your sending service supplies values for every placeholder it will deliver. The review leaves the design and its export actions available.
+Open **Export → Pre-send review** to check the generated email for:
+
+- images with missing or blank alt text, except those marked as decorative
+- links without a destination, such as `#` or `https://`
+- a missing unsubscribe link
+- text with low contrast against a solid background
+- HTML close to or above about 102 KB, the size at which Gmail clips messages
+- unresolved `{{variable}}` placeholders, marking the names recognized by your merge tags and special links
+
+Check that your sending service supplies a value for every placeholder. The review only reports; it does not change the design or block the export. Use `reviewEmailHtml(html, configuredNames?)` to run the same checks from code in the browser.
+
+## Keyboard shortcuts
+
+These work while the canvas has focus. Use Ctrl instead of ⌘ on Windows and Linux.
+
+| Shortcut | Action |
+|---|---|
+| ⌘Z / ⌘⇧Z | Undo / redo |
+| ⌘C / ⌘X / ⌘V | Copy / cut / paste the selected row or block within this editor |
+| ⌘D | Duplicate |
+| Delete or Backspace | Delete |
+| Esc | Clear the selection |
 
 ## Versions
 

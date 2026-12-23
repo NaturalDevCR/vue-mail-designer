@@ -3,8 +3,9 @@
     <div class="vmd-props-header">
       <h3>{{ title }}</h3>
       <div class="vmd-toolbar-group">
-        <button type="button" class="vmd-mini-btn" :title="t('props.duplicate')" data-action="props-duplicate" @click="duplicate"><span class="vmd-ico" v-html="ICONS.duplicate" /></button>
-        <button type="button" class="vmd-mini-btn vmd-mini-btn--danger" :title="t('props.delete')" data-action="props-delete" @click="remove"><span class="vmd-ico" v-html="ICONS.trash" /></button>
+        <button v-if="options.savedBlocks" type="button" class="vmd-mini-btn" :title="t('saved.save')" :aria-label="t('saved.save')" data-action="save-block" @click="saveForReuse"><span class="vmd-ico" v-html="ICONS.tabBlocks" /></button>
+        <button type="button" class="vmd-mini-btn" :title="t('props.duplicate')" data-action="props-duplicate" @click="store.duplicateSelection()"><span class="vmd-ico" v-html="ICONS.duplicate" /></button>
+        <button type="button" class="vmd-mini-btn vmd-mini-btn--danger" :title="t('props.delete')" data-action="props-delete" @click="store.removeSelection()"><span class="vmd-ico" v-html="ICONS.trash" /></button>
         <button type="button" class="vmd-mini-btn" :title="t('common.close')" data-action="props-close" @click="store.select(null)"><span class="vmd-ico" v-html="ICONS.close" /></button>
       </div>
     </div>
@@ -272,6 +273,17 @@
       <div class="vmd-props-section-title">{{ t('props.visibility') }}</div>
       <CheckboxField :label="t('props.hideDesktop')" :model-value="!!block.hideDesktop" @update:model-value="upd({ hideDesktop: $event })" />
       <CheckboxField :label="t('props.hideMobile')" :model-value="!!block.hideMobile" @update:model-value="upd({ hideMobile: $event })" />
+
+      <div data-section="mobile">
+        <div class="vmd-props-section-title">{{ t('props.mobileStyles') }}</div>
+        <CheckboxField :label="t('props.mobileCustomize')" :model-value="!!block.mobile" @update:model-value="upd({ mobile: $event ? {} : undefined })" />
+        <template v-if="block.mobile">
+          <NumberField v-if="supportsMobileFontSize(block)" :label="t('props.size')" :model-value="block.mobile.fontSize ?? blockFontSize(block)" :min="10" :max="72" @update:model-value="upd({ mobile: { fontSize: $event } })" />
+          <AlignField v-if="supportsMobileAlign(block)" :label="t('props.alignment')" :model-value="block.mobile.align ?? blockAlign(block)" @update:model-value="upd({ mobile: { align: $event } })" />
+          <PaddingField :label="t('props.padding')" :model-value="block.mobile.padding ?? block.style.padding" @update:model-value="upd({ mobile: { padding: $event } })" />
+        </template>
+      </div>
+      <ConditionFields :model-value="block.displayCondition" @update:model-value="upd({ displayCondition: $event })" />
     </template>
 
     <!-- Fila seleccionada -->
@@ -301,6 +313,10 @@
           :class="{ 'vmd-active': activeColIdx === i }"
           @click="activeColIdx = i"
         >{{ t('props.column') }} {{ i + 1 }}</button>
+      </div>
+      <div v-if="row.columns.length > 1" class="vmd-toolbar-group vmd-col-move">
+        <button type="button" class="vmd-btn" data-action="column-left" :disabled="activeColIdx === 0" @click="moveActiveColumn(-1)">← {{ t('props.moveColumnLeft') }}</button>
+        <button type="button" class="vmd-btn" data-action="column-right" :disabled="activeColIdx >= row.columns.length - 1" @click="moveActiveColumn(1)">{{ t('props.moveColumnRight') }} →</button>
       </div>
       <template v-if="activeColumn">
         <ColorField :label="t('props.background')" :model-value="activeColumn.style.backgroundColor" @update:model-value="store.updateColumn(activeColumn!.id, { style: { backgroundColor: $event } })" />
@@ -336,6 +352,7 @@
       <div class="vmd-props-section-title">{{ t('props.responsiveDesign') }}</div>
       <CheckboxField :label="t('props.hideDesktop')" :model-value="!!row.hideDesktop" @update:model-value="store.updateRow(row.id, { hideDesktop: $event })" />
       <CheckboxField :label="t('props.hideMobile')" :model-value="!!row.hideMobile" @update:model-value="store.updateRow(row.id, { hideMobile: $event })" />
+      <ConditionFields :model-value="row.displayCondition" @update:model-value="store.updateRow(row.id, { displayCondition: $event })" />
     </template>
   </div>
 </template>
@@ -345,7 +362,9 @@ import { computed, ref, watch } from 'vue'
 import { DEFAULT_FONTS } from '../fonts'
 import { useI18n } from '../i18n/useI18n'
 import { useBuilderOptions } from '../options'
-import type { Border, Row, SocialNetworkKind } from '../schema'
+import { blockAlign, blockFontSize, supportsMobileAlign, supportsMobileFontSize } from '../mobile'
+import type { SavedBlock } from '../savedBlocks'
+import { createId, type Border, type Row, type SocialNetworkKind } from '../schema'
 import { useDocumentStore } from '../store/document'
 import { useBuilderPinia } from '../store/keys'
 import { useUiStore } from '../store/ui'
@@ -355,6 +374,7 @@ import RichTextEditor from './RichTextEditor.vue'
 import AlignField from './fields/AlignField.vue'
 import CheckboxField from './fields/CheckboxField.vue'
 import ColorField from './fields/ColorField.vue'
+import ConditionFields from './fields/ConditionFields.vue'
 import DateTimeField from './fields/DateTimeField.vue'
 import NumberField from './fields/NumberField.vue'
 import PaddingField from './fields/PaddingField.vue'
@@ -384,6 +404,26 @@ const activeColumn = computed(() => {
   if (!cols || cols.length === 0) return null
   return cols[Math.min(activeColIdx.value, cols.length - 1)]
 })
+function moveActiveColumn(offset: -1 | 1) {
+  if (!row.value) return
+  const to = activeColIdx.value + offset
+  store.moveColumn(row.value.id, activeColIdx.value, to)
+  activeColIdx.value = to
+}
+
+async function saveForReuse() {
+  const selected = block.value ? { kind: 'block' as const, content: block.value } : row.value ? { kind: 'row' as const, content: row.value } : null
+  if (!selected || !options.savedBlocks) return
+  const name = window.prompt(t('saved.namePrompt'), title.value)?.trim()
+  if (!name) return
+  try {
+    // copia plana: el integrador no debe recibir objetos reactivos del editor
+    const item = JSON.parse(JSON.stringify({ id: createId('saved'), name, ...selected })) as SavedBlock
+    await options.savedBlocks.save(item)
+  } catch {
+    window.alert(t('saved.error'))
+  }
+}
 const DEFAULT_BORDER: Border = { width: 0, style: 'solid', color: '#000000' }
 const activeColumnBorder = computed<Border>(() => activeColumn.value?.style.border ?? DEFAULT_BORDER)
 function setColumnBorder(patch: Partial<Border>) {
@@ -498,20 +538,6 @@ const title = computed(() => {
 
 function columnLayoutTitle(count: number): string {
   return `${count} ${count === 1 ? t('props.columnSingular') : t('props.columnPlural')}`
-}
-
-function duplicate() {
-  const sel = store.selection
-  if (!sel) return
-  if (sel.kind === 'block') store.duplicateBlock(sel.id)
-  else store.duplicateRow(sel.id)
-}
-
-function remove() {
-  const sel = store.selection
-  if (!sel) return
-  if (sel.kind === 'block') store.removeBlock(sel.id)
-  else store.removeRow(sel.id)
 }
 
 const NETWORK_OPTIONS = [

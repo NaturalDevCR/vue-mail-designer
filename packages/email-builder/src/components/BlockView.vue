@@ -6,6 +6,7 @@
     @click.stop="selectBlock"
   >
     <span v-if="showHiddenBadge" class="vmd-hidden-badge">{{ t('canvas.hiddenHere') }}</span>
+    <span v-if="block.displayCondition" class="vmd-condition-badge" :title="block.displayCondition.before">{{ t('canvas.conditional') }}</span>
     <div class="vmd-block-actions">
       <button ref="handle" type="button" class="vmd-mini-btn vmd-drag-handle" :title="t('props.move')"><span class="vmd-ico" v-html="ICONS.move" /></button>
       <button type="button" class="vmd-mini-btn" :title="t('props.duplicate')" @click.stop="store.duplicateBlock(block.id)"><span class="vmd-ico" v-html="ICONS.duplicate" /></button>

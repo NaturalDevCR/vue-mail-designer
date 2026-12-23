@@ -25,7 +25,7 @@
   --vmd-accent: #60a5fa;
 }
 .vmd-main { display: flex; flex: 1; min-height: 0; }
-.vmd-canvas-area { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.vmd-canvas-area { display: flex; flex-direction: column; flex: 1; min-width: 0; outline: none; }
 .vmd-canvasbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 12px; background: var(--vmd-panel); border-bottom: 1px solid var(--vmd-border);
@@ -203,8 +203,13 @@ img.vmd-media-drop-active { outline: 2px solid var(--vmd-accent); outline-offset
   background: var(--vmd-accent); color: #fff; font-size: 10px; line-height: 1;
   padding: 3px 6px; border-radius: 4px; white-space: nowrap;
 }
+.vmd-condition-badge {
+  position: absolute; bottom: -8px; left: 4px; z-index: 5;
+  background: #7c3aed; color: #fff; font: 10px/1 sans-serif;
+  padding: 3px 6px; border-radius: 4px; white-space: nowrap;
+}
 .vmd-block--hidden { display: flex; align-items: center; padding: 4px 8px; }
-.vmd-block--hidden > :not(.vmd-hidden-badge, .vmd-block-actions) { display: none; }
+.vmd-block--hidden > :not(.vmd-hidden-badge, .vmd-condition-badge, .vmd-block-actions) { display: none; }
 .vmd-block--hidden > .vmd-hidden-badge { position: static; }
 .vmd-mt { background: color-mix(in srgb, var(--vmd-accent) 15%, transparent); border-radius: 3px; padding: 0 3px; }
 .vmd-rte { position: relative; }
@@ -331,6 +336,7 @@ img.vmd-media-drop-active { outline: 2px solid var(--vmd-accent); outline-offset
 
 /* tabs de propiedades de columna en el inspector de fila */
 .vmd-col-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--vmd-border); margin-bottom: 12px; overflow-x: auto; }
+.vmd-col-move { margin-bottom: 12px; }
 .vmd-col-tab {
   flex: none; padding: 6px 10px; font-size: 12px; border: none; border-bottom: 2px solid transparent;
   background: transparent; color: var(--vmd-muted); cursor: pointer;
@@ -554,6 +560,8 @@ img.vmd-media-drop-active { outline: 2px solid var(--vmd-accent); outline-offset
 .vmd-versions-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--vmd-border); }
 .vmd-versions-name { flex: 1; font-weight: 600; }
 .vmd-versions-date { font-size: 12px; color: var(--vmd-muted); }
+.vmd-saved { margin-top: 16px; }
+.vmd-saved-insert { flex: 1; min-width: 0; justify-content: flex-start; overflow-wrap: anywhere; }
 .vmd-versions-empty { padding: 12px 0; color: var(--vmd-muted); font-size: 13px; }
 
 .vmd-media-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 10px; margin-top: 12px; }
