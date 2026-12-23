@@ -5,7 +5,7 @@
       <PreviewDialog />
     </ModalPortal>
     <div class="vmd-main">
-      <section class="vmd-canvas-area">
+      <section ref="canvasArea" class="vmd-canvas-area" tabindex="-1" @click.capture="keepCanvasFocus">
         <CanvasBar />
         <BuilderCanvas />
       </section>
@@ -38,15 +38,18 @@ import type { LocaleDict } from '../i18n/keys'
 import { provideI18n, type ResolvedLocale } from '../i18n/useI18n'
 import type { UnlayerFetch } from '../import/unlayerUrl'
 import type { MediaLibraryOptions } from '../mediaLibrary'
-import { BUILDER_OPTIONS_KEY, isThemeAppearance, type AiOptions, type AiTemplateOptions, type Appearance, type CustomBlockDef, type MergeTagItem, type SocialIconUrlBuilder, type SpecialLink, type ThemeAppearance, type TimerImageUrlBuilder, type ToolConfig } from '../options'
+import { BUILDER_OPTIONS_KEY, isThemeAppearance, type AiOptions, type AiTemplateOptions, type Appearance, type CustomBlockDef, type DisplayConditionDef, type MergeTagItem, type SocialIconUrlBuilder, type SpecialLink, type ThemeAppearance, type TimerImageUrlBuilder, type ToolConfig } from '../options'
 import type { BlockType } from '../schema'
 import { renderHtml } from '../render/html'
+import { renderText } from '../render/text'
 import { exportDocumentImage } from '../export/image'
 import type { EmailDocument } from '../schema'
 import { useDocumentStore } from '../store/document'
 import { BUILDER_PINIA_KEY } from '../store/keys'
 import { useUiStore } from '../store/ui'
 import { MODAL_CONTEXT_KEY } from '../modalContext'
+import type { SavedBlocksOptions } from '../savedBlocks'
+import { withoutConditions } from '../editor/sampleData'
 import type { EmailTemplate } from '../templates'
 import type { VersionHistoryOptions } from '../versionHistory'
 import BuilderCanvas from './BuilderCanvas.vue'
@@ -69,7 +72,7 @@ const props = withDefaults(defineProps<{
   timerImageUrlBuilder?: TimerImageUrlBuilder
   socialIconUrlBuilder?: SocialIconUrlBuilder
   unlayerFetch?: UnlayerFetch
-  theme?: 'light' | 'dark'
+  theme?: 'light' | 'dark' | 'auto'
   locale?: 'es' | 'en' | LocaleDict
   showHeader?: boolean
   appearance?: Appearance | ThemeAppearance
@@ -81,6 +84,8 @@ const props = withDefaults(defineProps<{
   aiTemplates?: AiTemplateOptions
   autosave?: AutosaveOptions
   versionHistory?: VersionHistoryOptions
+  savedBlocks?: SavedBlocksOptions
+  displayConditions?: DisplayConditionDef[]
 }>(), {
   showHeader: true,
 })
@@ -107,6 +112,14 @@ const appearanceStyle = computed<Record<string, string>>(() => {
   }
   return out
 })
+
+const canvasArea = ref<HTMLElement | null>(null)
+/** Al pulsar "Eliminar" el botón desaparece con el foco; se devuelve al lienzo para que sigan los atajos. */
+function keepCanvasFocus() {
+  setTimeout(() => {
+    if (document.activeElement === document.body) canvasArea.value?.focus({ preventScroll: true })
+  })
+}
 
 const emit = defineEmits<{
   'update:design': [design: EmailDocument]
@@ -220,6 +233,12 @@ provide(
     get customBlocks() {
       return props.customBlocks
     },
+    get savedBlocks() {
+      return props.savedBlocks
+    },
+    get displayConditions() {
+      return props.displayConditions
+    },
     get mediaLibrary() {
       return props.mediaLibrary
     },
@@ -260,13 +279,17 @@ onUnmounted(() => {
   autosaveController.dispose()
 })
 
-if (props.theme) ui.theme = props.theme
-watch(
-  () => props.theme,
-  (t) => {
-    if (t) ui.theme = t
-  },
-)
+const systemDark = typeof window === 'undefined' ? undefined : window.matchMedia?.('(prefers-color-scheme: dark)')
+function applyTheme() {
+  if (props.theme === 'auto') ui.theme = systemDark?.matches ? 'dark' : 'light'
+  else if (props.theme) ui.theme = props.theme
+}
+function onSystemThemeChange() {
+  if (props.theme === 'auto') applyTheme()
+}
+watch(() => props.theme, applyTheme, { immediate: true })
+systemDark?.addEventListener('change', onSystemThemeChange)
+onUnmounted(() => systemDark?.removeEventListener('change', onSystemThemeChange))
 
 if (props.design) {
   store.loadDesign(props.design)
@@ -322,6 +345,10 @@ function exportHtml(): string {
   return html
 }
 
+function exportText(): string {
+  return renderText(store.doc, props.customBlocks)
+}
+
 function forwardAiTemplateError(payload: import('../options').AiTemplateErrorPayload): void {
   emit('ai-templates-error', payload)
 }
@@ -338,9 +365,9 @@ function getAutosaveStatus(): AutosaveStatus {
   return autosaveController.getStatus()
 }
 function exportImage(): Promise<string> {
-  const html = renderHtml(store.doc, props.fonts ?? DEFAULT_FONTS, props.customBlocks, props.timerImageUrlBuilder, props.socialIconUrlBuilder)
+  const html = renderHtml(withoutConditions(store.doc), props.fonts ?? DEFAULT_FONTS, props.customBlocks, props.timerImageUrlBuilder, props.socialIconUrlBuilder)
   return exportDocumentImage(html, store.doc.settings.contentWidth)
 }
 
-defineExpose({ exportHtml, exportJson, getDesign, loadDesign, getAutosaveStatus, exportImage })
+defineExpose({ exportHtml, exportText, exportJson, getDesign, loadDesign, getAutosaveStatus, exportImage })
 </script>

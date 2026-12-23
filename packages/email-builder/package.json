@@ -1,6 +1,6 @@
 {
   "name": "@naturaldevcr/vue-mail-designer",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A visual drag & drop email builder for Vue 3. Exports email-client-compatible HTML and a re-editable design JSON.",
   "license": "MIT",
   "author": "Josue <josue@symphonycr.com>",
@@ -43,34 +43,36 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "@atlaskit/pragmatic-drag-and-drop": "^2.0.1",
-    "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.0.0",
-    "@atlaskit/pragmatic-drag-and-drop-hitbox": "^2.0.0",
-    "@tiptap/core": "^2.26.0",
-    "@tiptap/extension-link": "^2.26.0",
-    "@tiptap/extension-text-align": "^2.26.0",
-    "@tiptap/extension-underline": "^2.26.0",
-    "@tiptap/pm": "^2.26.0",
-    "@tiptap/starter-kit": "^2.26.0",
-    "@tiptap/vue-3": "^2.26.0",
-    "dompurify": "^3.5.0",
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.2",
+    "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.3",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.1",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-link": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-underline": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@tiptap/vue-3": "^3.35.3",
+    "dompurify": "^3.5.2",
     "vue-advanced-cropper": "^2.8.9",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "pinia": "^2.2.0 || ^3.0.0",
+    "pinia": "^2.2.0 || ^3.0.0 || ^4.0.0",
     "vue": "^3.5.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.0",
-    "@vue/test-utils": "^2.4.6",
-    "jsdom": "^26.0.0",
-    "pinia": "^3.0.0",
-    "typescript": "~5.9.0",
-    "vite": "^7.0.0",
-    "vite-plugin-dts": "^4.5.0",
-    "vitest": "^3.2.0",
-    "vue": "^3.5.0",
-    "vue-tsc": "^3.0.0"
+    "@microsoft/api-extractor": "^7.61.2",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/devtools-api": "^8.2.1",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.3.0",
+    "pinia": "^4.1.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.5",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.4"
   }
 }

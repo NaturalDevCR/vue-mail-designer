@@ -9,6 +9,14 @@ export default defineConfig({
 
   head: [['link', { rel: 'icon', href: '/vue-mail-designer/favicon.svg' }]],
 
+  markdown: {
+    // sin v-pre, Vue interpola `{{variable}}` dentro del código inline y lo deja vacío
+    config(md) {
+      const render = md.renderer.rules.code_inline!
+      md.renderer.rules.code_inline = (...args) => render(...args).replace(/^<code(?! v-pre)/, '<code v-pre')
+    },
+  },
+
   themeConfig: {
     logo: '/favicon.svg',
     nav: [
@@ -32,6 +40,9 @@ export default defineConfig({
           { text: 'Chrome AI tools', link: '/guide/chrome-ai' },
           { text: 'AI template generation', link: '/guide/ai-template-generation' },
           { text: 'Custom blocks', link: '/guide/custom-blocks' },
+          { text: 'Saved blocks', link: '/guide/saved-blocks' },
+          { text: 'Mobile styles and conditions', link: '/guide/conditions-and-mobile' },
+          { text: 'Importing HTML', link: '/guide/html-import' },
           { text: 'Importing from Unlayer', link: '/guide/unlayer-import' },
           { text: 'Email compatibility', link: '/guide/email-compatibility' },
           { text: 'Limitations', link: '/guide/limitations' },

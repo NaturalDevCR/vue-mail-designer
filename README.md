@@ -50,7 +50,7 @@ pnpm monorepo:
 
 ## Development
 
-Requirements: Node ≥ 20, pnpm.
+Requirements: Node ≥ 22.22.2, pnpm.
 
 ```bash
 pnpm install

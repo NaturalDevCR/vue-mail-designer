@@ -17,6 +17,7 @@
     <!-- El handle de arrastre y la etiqueta se anclan al borde exterior de la fila. -->
     <button ref="handle" type="button" class="vmd-row-handle vmd-mini-btn vmd-drag-handle" :title="t('props.move')"><span class="vmd-ico" v-html="ICONS.move" /></button>
     <span class="vmd-row-tag">{{ t('props.row') }}</span>
+    <span v-if="row.displayCondition" class="vmd-condition-badge" :title="row.displayCondition.before">{{ t('canvas.conditional') }}</span>
 
     <div class="vmd-row-inner" :style="rowStyles.content">
       <!-- mini-toolbar pegada al borde superior del contenido, igual que la de cada bloque -->

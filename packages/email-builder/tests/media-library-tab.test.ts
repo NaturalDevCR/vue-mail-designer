@@ -1,6 +1,8 @@
 import { monitorForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter'
 import { type DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import type { Mock } from 'vitest'
+import type { MediaLibraryOptions } from '../src/mediaLibrary'
 import { nextTick } from 'vue'
 import EmailBuilder from '../src/components/EmailBuilder.vue'
 import { readDrag } from '../src/dnd/dragData'
@@ -28,17 +30,17 @@ const UI = {
 
 function makeMediaLibrary(
   overrides: Partial<{
-    list: ReturnType<typeof vi.fn>
-    upload: ReturnType<typeof vi.fn>
-    delete: ReturnType<typeof vi.fn>
-    rename: ReturnType<typeof vi.fn>
+    list: Mock<MediaLibraryOptions['list']>
+    upload: Mock<MediaLibraryOptions['upload']>
+    delete: Mock<MediaLibraryOptions['delete']>
+    rename: Mock<MediaLibraryOptions['rename']>
   }> = {},
 ) {
   return {
-    list: overrides.list ?? vi.fn().mockResolvedValue({ items }),
-    upload: overrides.upload ?? vi.fn(),
-    delete: overrides.delete ?? vi.fn(),
-    rename: overrides.rename ?? vi.fn(),
+    list: overrides.list ?? vi.fn<MediaLibraryOptions['list']>().mockResolvedValue({ items }),
+    upload: overrides.upload ?? vi.fn<MediaLibraryOptions['upload']>(),
+    delete: overrides.delete ?? vi.fn<MediaLibraryOptions['delete']>(),
+    rename: overrides.rename ?? vi.fn<MediaLibraryOptions['rename']>(),
   }
 }
 

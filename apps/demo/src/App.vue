@@ -4,6 +4,8 @@
     :version-history="versionHistory"
     :merge-tags="mergeTags"
     :special-links="specialLinks"
+    :saved-blocks="savedBlocks"
+    :display-conditions="displayConditions"
     :custom-blocks="customBlocks"
     :upload-image="uploadImage"
     :media-library="mediaLibrary"
@@ -16,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { EmailBuilder, escapeHtml, type AiLanguage, type AutosaveOptions, type CustomBlockDef, type MergeTagItem, type SpecialLink, type VersionHistoryOptions } from '@naturaldevcr/vue-mail-designer'
+import { EmailBuilder, createLocalSavedBlocks, escapeHtml, type AiLanguage, type AutosaveOptions, type CustomBlockDef, type DisplayConditionDef, type MergeTagItem, type SpecialLink, type VersionHistoryOptions } from '@naturaldevcr/vue-mail-designer'
 import { installDemoAiFallback } from './demoAi'
 import { createDemoMediaLibrary } from './mediaLibrary'
 import { generateDemoTemplateProposals } from './demoTemplateAi'
@@ -37,10 +39,16 @@ const mergeTags: MergeTagItem[] = [
   {
     name: 'Cliente',
     tags: [
-      { name: 'Nombre', value: 'first_name' },
-      { name: 'Apellido', value: 'last_name' },
+      { name: 'Nombre', value: 'first_name', sample: 'Ana' },
+      { name: 'Apellido', value: 'last_name', sample: 'Rojas' },
     ],
   },
+]
+
+const savedBlocks = createLocalSavedBlocks('vmd-demo-saved-blocks')
+
+const displayConditions: DisplayConditionDef[] = [
+  { name: 'Clientes VIP', before: '{{#if vip}}', after: '{{/if}}' },
 ]
 
 const specialLinks: SpecialLink[] = [

@@ -4,12 +4,16 @@ import type { ImageResult } from './imageSearch'
 import type { FontDef } from './fonts'
 import type { UnlayerFetch } from './import/unlayerUrl'
 import type { MediaLibraryOptions } from './mediaLibrary'
-import type { BlockType, SocialNetworkKind, TimerBlock } from './schema'
+import type { SavedBlocksOptions } from './savedBlocks'
+import type { BlockType, DisplayCondition, SocialNetworkKind, TimerBlock } from './schema'
 import type { EmailTemplate } from './templates'
 
-export type MergeTagDef = { name: string; value: string }
+/** `sample` solo se usa en la vista previa. */
+export type MergeTagDef = { name: string; value: string; sample?: string }
 export type MergeTagGroup = { name: string; tags: MergeTagDef[] }
 export type MergeTagItem = MergeTagDef | MergeTagGroup
+/** Condición predefinida que el usuario puede aplicar a una fila o bloque. */
+export type DisplayConditionDef = DisplayCondition & { name: string }
 export type AiLanguage = { code: string; label: string }
 export type AiOptions = { enabled: boolean; languages?: AiLanguage[] }
 
@@ -115,6 +119,8 @@ export type BuilderOptions = {
   specialLinks?: SpecialLink[]
   customBlocks?: CustomBlockDef[]
   mediaLibrary?: MediaLibraryOptions
+  savedBlocks?: SavedBlocksOptions
+  displayConditions?: DisplayConditionDef[]
 }
 
 export const BUILDER_OPTIONS_KEY: InjectionKey<BuilderOptions> = Symbol('vmd-options')

@@ -1,4 +1,6 @@
-import type { Block, ButtonBlock, EmailDocument, GalleryBlock, Padding, Row, SocialNetworkKind, TableBlock, TimerBlock } from '../schema'
+import { version } from '../../package.json'
+import { mobileCssRules } from '../mobile'
+import type { Block, ButtonBlock, DisplayCondition, EmailDocument, GalleryBlock, Padding, Row, SocialNetworkKind, TableBlock, TimerBlock } from '../schema'
 import { DEFAULT_FONTS, usedFontUrls, type FontDef } from '../fonts'
 import type { CustomBlockDef, SocialIconUrlBuilder, TimerImageUrlBuilder } from '../options'
 
@@ -7,6 +9,8 @@ export type RenderCtx = {
   linkColor: string
   linkUnderline: boolean
   customBlocks?: CustomBlockDef[]
+  /** Acumula las reglas móviles de cada bloque para la media query del <head>. */
+  mobileCss?: string[][]
   timerImageUrlBuilder?: TimerImageUrlBuilder
   socialIconUrlBuilder?: SocialIconUrlBuilder
   /** Ancho en px del área de contenido de la columna actual (ya sin el padding de la columna).
@@ -47,20 +51,13 @@ export const SOCIAL_BRANDS: Record<SocialNetworkKind, { color: string }> = {
   web: { color: '#6b7280' },
 }
 
-const DEFAULT_SOCIAL_ICON_URLS: Record<SocialNetworkKind, string> = {
-  facebook: 'https://cdn.simpleicons.org/facebook/ffffff',
-  instagram: 'https://cdn.simpleicons.org/instagram/ffffff',
-  x: 'https://cdn.simpleicons.org/x/ffffff',
-  linkedin: 'https://api.iconify.design/simple-icons:linkedin.svg?color=%23ffffff',
-  youtube: 'https://cdn.simpleicons.org/youtube/ffffff',
-  tiktok: 'https://cdn.simpleicons.org/tiktok/ffffff',
-  whatsapp: 'https://cdn.simpleicons.org/whatsapp/ffffff',
-  web: 'https://api.iconify.design/mdi:web.svg?color=%23ffffff',
-}
+// PNG porque Outlook para Windows no muestra SVG. Los archivos viven en `public/social` y se
+// publican con el paquete; la versión fija mantiene válidos los correos ya enviados.
+const SOCIAL_ICON_BASE_URL = `https://cdn.jsdelivr.net/npm/@naturaldevcr/vue-mail-designer@${version}/dist/social`
 
 /** Returns the default hosted icon URL used by email HTML exports. */
 export function defaultSocialIconUrl(kind: SocialNetworkKind): string {
-  return DEFAULT_SOCIAL_ICON_URLS[kind]
+  return `${SOCIAL_ICON_BASE_URL}/${kind}.png`
 }
 
 function socialIconUrl(kind: SocialNetworkKind, builder?: SocialIconUrlBuilder): string {
@@ -87,7 +84,7 @@ export function paddingCss(p: Padding): string {
   return `${p.top}px ${p.right}px ${p.bottom}px ${p.left}px`
 }
 
-function convertMergeTags(html: string): string {
+export function convertMergeTags(html: string): string {
   return html.replace(MERGE_TAG_RE, (_m, value: string) => `{{${value}}}`)
 }
 
@@ -126,9 +123,25 @@ function wrapHidden(html: string, hideDesktop?: boolean, hideMobile?: boolean): 
   return `<div class="${classes}"${inline}>${html}</div>`
 }
 
+/** Marca la celda exterior del bloque y registra sus reglas para la media query. */
+function withMobileClass(block: Block, html: string, ctx: RenderCtx): string {
+  if (!ctx.mobileCss) return html
+  const className = `vmd-m-${ctx.mobileCss.length + 1}`
+  const rules = mobileCssRules(block, className)
+  if (!rules.length) return html
+  ctx.mobileCss.push(rules)
+  return html.replace(/<td\b[^>]*>/, (cell) =>
+    / class="/.test(cell) ? cell.replace(' class="', ` class="${className} `) : cell.replace('<td', `<td class="${className}"`))
+}
+
+/** El código de la condición se emite sin escapar: lo interpreta la plataforma de envío. */
+function wrapCondition(html: string, condition?: DisplayCondition): string {
+  return condition ? `${condition.before}${html}${condition.after}` : html
+}
+
 export function renderBlock(block: Block, ctx: RenderCtx): string {
-  const inner = renderBlockInner(block, ctx)
-  return wrapHidden(inner, block.hideDesktop, block.hideMobile)
+  const inner = withMobileClass(block, renderBlockInner(block, ctx), ctx)
+  return wrapCondition(wrapHidden(inner, block.hideDesktop, block.hideMobile), block.displayCondition)
 }
 
 function renderBlockInner(block: Block, ctx: RenderCtx): string {
@@ -137,8 +150,10 @@ function renderBlockInner(block: Block, ctx: RenderCtx): string {
       const s = block.style
       const fam = block.fontFamily ?? ctx.fontFamily
       const ls = s.letterSpacing ? `letter-spacing:${s.letterSpacing}px;` : ''
+      const textStyle = `font-family:${fam};font-size:${s.fontSize}px;line-height:${s.lineHeight};${ls}font-weight:${block.fontWeight};color:${s.color};text-align:${s.align};`
+      const tag = `h${block.level}`
       return cellTable(
-        `<tr><td style="padding:${paddingCss(s.padding)};font-family:${fam};font-size:${s.fontSize}px;line-height:${s.lineHeight};${ls}font-weight:${block.fontWeight};color:${s.color};text-align:${s.align};">${escapeHtml(block.text)}</td></tr>`,
+        `<tr><td style="padding:${paddingCss(s.padding)};${textStyle}"><${tag} style="margin:0;padding:0;${textStyle}">${escapeHtml(block.text)}</${tag}></td></tr>`,
       )
     }
     case 'text': {
@@ -321,13 +336,13 @@ function renderTable(block: TableBlock): string {
       : stripe ? 'background-color:rgba(0,0,0,.03);' : ''
     const color = isHeader && s.headerColor ? s.headerColor : s.color
     const tds = cells.map((c) =>
-      `<${tag} style="border:${s.borderWidth}px solid ${s.borderColor};padding:${s.cellPadding}px;font-size:${s.fontSize}px;color:${color};${bg}text-align:left;">${escapeHtml(c)}</${tag}>`,
+      `<${tag}${isHeader ? ' scope="col"' : ''} style="border:${s.borderWidth}px solid ${s.borderColor};padding:${s.cellPadding}px;font-size:${s.fontSize}px;color:${color};${bg}text-align:left;">${escapeHtml(c)}</${tag}>`,
     ).join('')
     return `<tr>${tds}</tr>`
   }).join('')
   return cellTable(
     `<tr><td style="padding:${paddingCss(s.padding)};">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows}</table>` +
+    `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows}</table>` +
     `</td></tr>`,
   )
 }
@@ -461,7 +476,7 @@ function renderRow(row: Row, contentWidth: number, contentAlignment: 'left' | 'c
     `</td></tr></table>`
   )
 
-  return wrapHidden(outerTable, row.hideDesktop, row.hideMobile)
+  return wrapCondition(wrapHidden(outerTable, row.hideDesktop, row.hideMobile), row.displayCondition)
 }
 
 export function renderHtml(
@@ -476,12 +491,14 @@ export function renderHtml(
     ? fontUrls.map((url) => `<link href="${escapeHtml(url)}" rel="stylesheet">`).join('\n') + '\n'
     : ''
   const { settings } = doc
-  const ctx: RenderCtx = { fontFamily: settings.fontFamily, linkColor: settings.linkColor, linkUnderline: settings.linkUnderline, customBlocks, timerImageUrlBuilder, socialIconUrlBuilder }
+  const ctx: RenderCtx = { fontFamily: settings.fontFamily, linkColor: settings.linkColor, linkUnderline: settings.linkUnderline, customBlocks, timerImageUrlBuilder, socialIconUrlBuilder, mobileCss: [] }
   const preheader = settings.preheader
     ? `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${escapeHtml(settings.preheader)}</div>`
     : ''
 
   const rows = doc.rows.map((r) => renderRow(r, settings.contentWidth, settings.contentAlignment, ctx)).join('')
+
+  const mobileCss = (ctx.mobileCss ?? []).flat().map((rule) => `    ${rule}\n`).join('')
 
   const bodyBgImg = settings.backgroundImage
   const bodyBgAttr = bodyBgImg ? ` background="${escapeHtml(bodyBgImg.url)}"` : ''
@@ -489,10 +506,12 @@ export function renderHtml(
     ? `background-image:url(${escapeHtml(bodyBgImg.url)});background-size:${bodyBgImg.size};background-position:${escapeHtml(bodyBgImg.position)};background-repeat:${bodyBgImg.repeat};`
     : ''
   const titleTag = settings.htmlTitle ? `<title>${escapeHtml(settings.htmlTitle)}</title>\n` : ''
+  const language = settings.language?.trim()
+  const langAttr = language ? ` lang="${escapeHtml(language)}"` : ''
   const bodyFontWeight = settings.fontWeight === 'bold' ? 'font-weight:bold;' : ''
 
   return `<!doctype html>
-<html lang="es" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html${langAttr} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -512,7 +531,7 @@ ${fontLinks}<style>
     .vmd-hide-desktop { display:block !important; max-height:none !important; }
     .vmd-hide-mobile { display:none !important; }
     .vmd-gallery-cell { display: block !important; width: 100% !important; }
-  }
+${mobileCss}  }
 </style>
 </head>
 <body style="margin:0;padding:0;background-color:${settings.backgroundColor};color:${settings.textColor};${bodyFontWeight}font-family:${settings.fontFamily};">

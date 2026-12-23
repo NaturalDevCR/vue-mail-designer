@@ -17,6 +17,10 @@
         <span class="vmd-ico" aria-hidden="true" v-html="ICONS.html" />
         <span>{{ t('header.exportHtml') }}</span>
       </button>
+      <button type="button" class="vmd-export-action" data-action="export-text" @click="exportTextFile">
+        <span class="vmd-ico" aria-hidden="true" v-html="ICONS.text" />
+        <span>{{ t('header.exportText') }}</span>
+      </button>
       <button type="button" class="vmd-export-action" data-action="export-json" @click="exportJsonFile">
         <span class="vmd-ico" aria-hidden="true" v-html="ICONS.code" />
         <span>{{ t('header.exportJson') }}</span>
@@ -24,6 +28,10 @@
       <button type="button" class="vmd-export-action" data-action="import-json" @click="fileInput?.click()">
         <span class="vmd-ico" aria-hidden="true" v-html="ICONS.upload" />
         <span>{{ t('header.importJson') }}</span>
+      </button>
+      <button type="button" class="vmd-export-action" data-action="import-html" @click="ui.htmlImportOpen = true">
+        <span class="vmd-ico" aria-hidden="true" v-html="ICONS.import" />
+        <span>{{ t('header.importHtml') }}</span>
       </button>
       <button type="button" class="vmd-export-action" data-action="import-unlayer" @click="openUnlayerImport">
         <span class="vmd-ico" aria-hidden="true" v-html="ICONS.import" />
@@ -43,6 +51,9 @@
     <ModalPortal v-if="emailReviewOpen" :label="t('review.title')" @cancel="emailReviewOpen = false">
       <EmailReviewDialog :report="emailReview" @close="emailReviewOpen = false" />
     </ModalPortal>
+    <ModalPortal v-if="ui.htmlImportOpen" :label="t('dialog.htmlTitle')" @cancel="ui.htmlImportOpen = false">
+      <HtmlImportDialog />
+    </ModalPortal>
     <ModalPortal v-if="ui.unlayerImportOpen" :label="t('dialog.unlayerTitle')" @cancel="ui.unlayerImportOpen = false">
       <UnlayerImportDialog />
     </ModalPortal>
@@ -58,11 +69,14 @@ import { useI18n } from '../../i18n/useI18n'
 import { DEFAULT_SPECIAL_LINKS, flattenMergeTags, useBuilderOptions } from '../../options'
 import { exportDocumentImage } from '../../export/image'
 import { mergeVariableNames, reviewEmailHtml, type EmailReview } from '../../export/review'
+import { withoutConditions } from '../../editor/sampleData'
 import { renderHtml } from '../../render/html'
+import { renderText } from '../../render/text'
 import { useDocumentStore } from '../../store/document'
 import { useBuilderPinia } from '../../store/keys'
 import { useUiStore } from '../../store/ui'
 import EmailReviewDialog from '../EmailReviewDialog.vue'
+import HtmlImportDialog from '../HtmlImportDialog.vue'
 import ModalPortal from '../ModalPortal.vue'
 import UnlayerImportDialog from '../UnlayerImportDialog.vue'
 import VersionsDialog from '../VersionsDialog.vue'
@@ -76,8 +90,8 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const emailReviewOpen = ref(false)
 const emailReview = ref<EmailReview | null>(null)
 
-function renderCurrentHtml(): string {
-  return renderHtml(store.doc, options.fonts, options.customBlocks, options.timerImageUrlBuilder, options.socialIconUrlBuilder)
+function renderCurrentHtml(doc = store.doc): string {
+  return renderHtml(doc, options.fonts, options.customBlocks, options.timerImageUrlBuilder, options.socialIconUrlBuilder)
 }
 
 function openEmailReview(): void {
@@ -109,13 +123,17 @@ function exportHtmlFile(): void {
   )
 }
 
+function exportTextFile(): void {
+  downloadFile('email.txt', renderText(store.doc, options.customBlocks), 'text/plain;charset=utf-8')
+}
+
 function exportJsonFile(): void {
   downloadFile('email-design.json', store.exportJson(), 'application/json')
 }
 
 async function exportImageFile(): Promise<void> {
   try {
-    const dataUrl = await exportDocumentImage(renderCurrentHtml(), store.doc.settings.contentWidth)
+    const dataUrl = await exportDocumentImage(renderCurrentHtml(withoutConditions(store.doc)), store.doc.settings.contentWidth)
     const anchor = document.createElement('a')
     anchor.href = dataUrl
     anchor.download = 'email.png'

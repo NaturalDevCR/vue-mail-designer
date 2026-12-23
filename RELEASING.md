@@ -45,7 +45,7 @@ Because Trusted Publishing handles authentication automatically, do not add `NPM
 
 When you are ready to publish a new version:
 
-1. Update only the version in `packages/email-builder/package.json`.
+1. Update only the version in `packages/email-builder/package.json`. Exported emails load social icons from `cdn.jsdelivr.net` at that exact version, so the icons return 404 until the version is on npm. Never unpublish a version whose emails were sent.
 2. Run the same checks locally:
    - `pnpm install --frozen-lockfile`
    - `pnpm --filter @naturaldevcr/vue-mail-designer typecheck`

@@ -45,6 +45,7 @@
 
     <div class="vmd-props-section-title">{{ t('body.accessibility') }}</div>
     <TextField :label="t('body.htmlTitle')" :model-value="store.doc.settings.htmlTitle" @update:model-value="store.updateSettings({ htmlTitle: $event })" />
+    <TextField :label="t('body.language')" data-field="language" :model-value="store.doc.settings.language ?? ''" @update:model-value="store.updateSettings({ language: $event.trim() || undefined })" />
   </div>
 </template>
 

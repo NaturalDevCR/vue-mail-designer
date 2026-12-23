@@ -13,9 +13,23 @@ const styleSchema = (properties: AiJsonSchema, required: string[] = []): AiJsonS
   type: 'object', additionalProperties: false, required: [...required, 'padding'], properties: { ...properties, padding: paddingSchema },
 })
 
+const conditionSchema: AiJsonSchema = {
+  type: 'object', additionalProperties: false, required: ['before', 'after'],
+  properties: { before: { type: 'string' }, after: { type: 'string' } },
+}
+
+const mobileSchema: AiJsonSchema = {
+  type: 'object', additionalProperties: false,
+  properties: { fontSize: { type: 'number' }, align: { type: 'string', enum: ['left', 'center', 'right'] }, padding: paddingSchema },
+}
+
+const visibilitySchema: AiJsonSchema = {
+  hideDesktop: { type: 'boolean' }, hideMobile: { type: 'boolean' }, displayCondition: conditionSchema,
+}
+
 const blockSchema = (type: string, properties: AiJsonSchema, required: string[]): AiJsonSchema => ({
   type: 'object', additionalProperties: false, required: ['id', 'type', ...required],
-  properties: { id: { type: 'string' }, type: { const: type }, ...properties },
+  properties: { id: { type: 'string' }, type: { const: type }, ...properties, ...visibilitySchema, mobile: mobileSchema },
 })
 
 const align = { type: 'string', enum: ['left', 'center', 'right'] }
@@ -46,13 +60,14 @@ export const AI_EMAIL_DOCUMENT_SCHEMA: AiJsonSchema = {
   required: ['version', 'settings', 'rows'],
   properties: {
     version: { const: 1 },
-    settings: { type: 'object', additionalProperties: false, required: ['contentWidth', 'backgroundColor', 'textColor', 'fontFamily', 'fontWeight', 'preheader', 'htmlTitle', 'contentAlignment', 'linkColor', 'linkUnderline'], properties: { contentWidth: { type: 'number', minimum: 320, maximum: 900 }, backgroundColor: string, textColor: string, fontFamily: string, fontWeight: { type: 'string', enum: ['normal', 'bold'] }, preheader: string, htmlTitle: string, contentAlignment: { type: 'string', enum: ['left', 'center'] }, linkColor: string, linkUnderline: boolean, backgroundImage: { type: 'object' } } },
+    settings: { type: 'object', additionalProperties: false, required: ['contentWidth', 'backgroundColor', 'textColor', 'fontFamily', 'fontWeight', 'preheader', 'htmlTitle', 'contentAlignment', 'linkColor', 'linkUnderline'], properties: { contentWidth: { type: 'number', minimum: 320, maximum: 900 }, backgroundColor: string, textColor: string, fontFamily: string, fontWeight: { type: 'string', enum: ['normal', 'bold'] }, preheader: string, htmlTitle: string, language: string, contentAlignment: { type: 'string', enum: ['left', 'center'] }, linkColor: string, linkUnderline: boolean, backgroundImage: { type: 'object' } } },
     rows: {
       type: 'array',
       items: {
         type: 'object', additionalProperties: false, required: ['id', 'style', 'columns'],
         properties: {
           id: string,
+          ...visibilitySchema,
           style: { type: 'object', additionalProperties: false, required: ['backgroundColor', 'contentBackgroundColor', 'padding', 'borderRadius'], properties: { backgroundColor: string, contentBackgroundColor: string, padding: paddingSchema, borderRadius: number, backgroundImage: { type: 'object' } } },
           columns: {
             type: 'array',

@@ -167,7 +167,7 @@ See the full [Autosave guide](https://naturaldevcr.github.io/vue-mail-designer/g
 | Prop | Type | Description |
 |------|------|-------------|
 | `design` | `EmailDocument` | Design (v-model). |
-| `mergeTags` | `MergeTagDef[]` | Variables insertable in text (`{ name, value }`). |
+| `mergeTags` | `MergeTagDef[]` | Variables insertable in text (`{ name, value, sample? }`; `sample` is shown only in the preview). |
 | `templates` | `EmailTemplate[]` | Extra templates, in addition to the built-in ones. |
 | `uploadImage` | `(file: File) => Promise<string>` | Upload handler; returns the final URL. |
 | `imageSearch` | `(query: string) => Promise<ImageResult[]>` | Search handler for the Search subtab in the unified Images panel; defaults to `openverseSearch`. |
@@ -175,13 +175,15 @@ See the full [Autosave guide](https://naturaldevcr.github.io/vue-mail-designer/g
 | `timerImageUrlBuilder` | `(block: TimerBlock) => string \| undefined` | Optional email-safe timer image provider. Called during preview and HTML export when `block.imageUrl` is empty; return a remotely served GIF or generated image URL. Without it, exported timers use a static snapshot because email clients cannot run a live countdown. An explicit `block.imageUrl` always takes precedence. |
 | `socialIconUrlBuilder` | `(kind: SocialNetworkKind) => string \| undefined` | Optional email asset provider for social icons. Exported email HTML uses hosted HTTPS icon URLs by default; return a self-hosted URL to control caching, privacy, and availability. Empty or throwing callbacks fall back to the built-in URL. |
 | `unlayerFetch` | `(slug: string) => Promise<unknown>` | Handler to load an Unlayer template by URL/slug; returns the design JSON. Defaults to hitting Unlayer's API directly (fails via CORS without a proxy). |
-| `theme` | `'light' \| 'dark'` | Builder UI theme. |
+| `theme` | `'light' \| 'dark' \| 'auto'` | Builder UI theme; `'auto'` follows the system preference. |
 | `showHeader` | `boolean` | Whether to show the builder header. Defaults to `true`; when `false`, the entire builder header is hidden. |
 | `locale` | `'en' \| 'es' \| LocaleDict` | Public UI language option. English (`'en'`) is the default, Spanish (`'es'`) is the built-in alternative, and a `LocaleDict` is merged on top of English so you can override only the keys you want. |
 | `appearance` | `Appearance \| ThemeAppearance` | Builder colors. A flat object (`{ accent, panel, border, background, foreground, muted }`) applies to both modes. The union Appearance or ThemeAppearance also accepts `{ light?: Appearance, dark?: Appearance }` for mode-specific values; omitted fields keep that mode's defaults. |
 | `ai` | `AiOptions` | Optional Chrome built-in AI tools for the rich text editor: `{ enabled: boolean, languages?: AiLanguage[] }`. The menu is rendered only when enabled; `languages` configures Translate targets. Browser API availability is checked at runtime. |
 | `autosave` | `AutosaveOptions` | Optional draft persistence with local or custom storage, configurable save timing, optional restore, and precedence control. |
 | `versionHistory` | `VersionHistoryOptions` | Optional named snapshot persistence using `{ key, storage? }`. Defaults to `localStorage` when a key is provided. |
+| `savedBlocks` | `SavedBlocksOptions` | Save rows and blocks for reuse (`{ list, save, delete }`). `createLocalSavedBlocks(key)` uses `localStorage`. |
+| `displayConditions` | `DisplayConditionDef[]` | Ready-made display conditions (`{ name, before, after }`). |
 | `tools` | `Partial<Record<BlockType, ToolConfig>>` | Per-block palette config: `{ enabled?, position?, usageLimit? }` to hide, reorder, or limit instances. |
 | `fonts` | `FontDef[]` | List of fonts (`{ label, value, url? }`); Google Fonts (`url`) are loaded both in the canvas and in the exported HTML. Defaults to a curated list. |
 | `specialLinks` | `SpecialLink[]` | Special links insertable from the editor (`{ name, href }`, e.g. an unsubscribe link). |
@@ -218,12 +220,13 @@ The callback receives the complete `TimerBlock`, so the host can use `endDate` a
 ## Extra methods (via ref)
 
 - `exportHtml(): string` — full email HTML ready for a sending provider.
+- `exportText(): string` — plain text version of the email for the `text/plain` part.
 - `exportJson(): string` — the current editable design serialized as JSON.
 - `getDesign(): EmailDocument` — the current editable design object.
 - `loadDesign(doc): void` — replace the current design programmatically.
 - `exportImage(): Promise<string>` — PNG (data URL) of the design. The browser may omit externally loaded images and fonts. Embedded images can be rendered without fetching external assets.
-- The **Export** tab in the right rail provides HTML, JSON, JSON import, Unlayer import, PNG, and version actions.
-- **Export → Pre-send review** checks the rendered email for missing alt text and unresolved `{{variable}}` placeholders before download.
+- The **Export** tab in the right rail provides HTML, plain text, JSON, JSON import, HTML import, Unlayer import, PNG, and version actions.
+- **Export → Pre-send review** checks the rendered email for missing alt text, links without a destination, a missing unsubscribe link, low contrast, size near the Gmail clipping limit, and unresolved `{{variable}}` placeholders.
 
 ## Named versions
 
@@ -231,11 +234,11 @@ Open **Export → Versions…** to save, restore, or delete named snapshots. Res
 
 ## Email-safe social icons
 
-Email clients commonly block `data:` image sources. Social blocks therefore use normal hosted HTTPS icon URLs in exported HTML while keeping inline SVG icons in the editor canvas. The default URLs use hosted Simple Icons-compatible assets; for production email delivery, self-host the files and provide a stable URL builder:
+Email clients commonly block `data:` image sources. Social blocks therefore use normal hosted HTTPS icon URLs in exported HTML while keeping inline SVG icons in the editor canvas. The default URLs are PNG files shipped with this package and served by jsDelivr, pinned to the package version. To use your own assets, provide a stable URL builder. Prefer PNG, because Outlook for Windows does not show SVG:
 
 ```ts
 const socialIconUrlBuilder = (kind: SocialNetworkKind) =>
-  `https://cdn.example.com/email-icons/${kind}.svg`
+  `https://cdn.example.com/email-icons/${kind}.png`
 ```
 
 ```vue
@@ -279,6 +282,7 @@ From the **Export → Import from Unlayer…** menu you can paste an Unlayer des
 ## Methods (via ref)
 
 - `exportHtml(): string`
+- `exportText(): string`
 - `exportJson(): string`
 - `getDesign(): EmailDocument`
 - `loadDesign(doc: EmailDocument): void`
@@ -293,7 +297,9 @@ Heading, Text (rich editor), Image, Button, Divider, Spacer, Social, Menu, HTML,
 - **Hide per device** per block and per row (`hideDesktop` / `hideMobile`) — the exported HTML uses classes + a media query.
 - **Background image** per row (`url`, `repeat`, `size`, `position`).
 - **Own font** per heading/text block (in addition to the document font).
-- Border and radius per column (supported in the model and the HTML; no dedicated inspector control yet).
+- Border and radius per column.
+- **Mobile styles** per block: padding, font size, and alignment.
+- **Display conditions** per block and row, evaluated by your sending platform.
 - **Image cropping** ("Crop" button in an image block's inspector, only visible with `uploadImage` configured) — aspect ratio, rotate/flip, straighten, and corner radius (`borderRadius`); the result is uploaded via `uploadImage`.
 - **Timer styling** — static timers expose card background, border, corner radius, number/label colors, font family, and editable Days/Hours/Minutes/Seconds labels in the inspector.
 
@@ -303,10 +309,8 @@ The HTML uses tables with inline styles, ghost tables for Outlook, and a media q
 
 ## Limitations
 
-- Doesn't import existing HTML (JSON only).
+- HTML import is approximate: it reads inline styles, not CSS in `<style>`.
 - Row backgrounds in Outlook: partial support (no full-bleed VML yet).
 - Merge tags are emitted as `{{value}}`; your platform's engine replaces them.
-- Columns can't be reordered within a row (rows and blocks can).
-- `theme` only accepts `'light' | 'dark'` (no `'auto'`).
-- Column border/radius has no dedicated inspector control yet; the timer doesn't animate without an integrator-provided image service.
+- The timer doesn't animate without an integrator-provided image service.
 - The image block's corner radius (`borderRadius`) is rendered with CSS `border-radius`; Outlook desktop (Word engine) ignores it, so rounded corners look right in the builder and in most clients but not in Outlook desktop.

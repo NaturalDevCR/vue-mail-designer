@@ -40,7 +40,42 @@ function onKeydown(e: KeyboardEvent) {
     e.preventDefault()
     if (e.shiftKey) store.redo()
     else store.undo()
+    return
   }
+
+  // copiar, pegar y borrar solo desde el lienzo: Backspace sobre un botón del panel no debe borrar nada
+  if (!t?.closest('.vmd-canvas-area') || !runCanvasShortcut(e.key.toLowerCase(), meta)) return
+  e.preventDefault()
+  // al borrar, el elemento con foco puede desaparecer y los atajos dejarían de llegar
+  root?.querySelector<HTMLElement>('.vmd-canvas-area')?.focus({ preventScroll: true })
+}
+
+function runCanvasShortcut(key: string, meta: boolean): boolean {
+  if (meta && key === 'v') return store.pasteClipboard()
+  if (!store.selection) return false
+  if (meta) {
+    // con texto seleccionado se respeta la copia nativa del navegador
+    if ((key === 'c' || key === 'x') && window.getSelection()?.toString()) return false
+    if (key === 'c') return store.copySelection()
+    if (key === 'x') {
+      if (store.copySelection()) store.removeSelection()
+      return true
+    }
+    if (key === 'd') {
+      store.duplicateSelection()
+      return true
+    }
+    return false
+  }
+  if (key === 'delete' || key === 'backspace') {
+    store.removeSelection()
+    return true
+  }
+  if (key === 'escape') {
+    store.select(null)
+    return true
+  }
+  return false
 }
 onMounted(() => {
   root = barEl.value?.closest('.vmd-root') ?? null
